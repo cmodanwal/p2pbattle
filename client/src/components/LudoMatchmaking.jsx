@@ -231,9 +231,11 @@ export default function LudoMatchmaking() {
               <p className="text-xs text-gray-400">Min ₹50 • Auto-refunds in 10 mins if unjoined</p>
             </div>
           </div>
-          <span className="text-xs font-semibold text-green-600 bg-green-50 border border-green-200 px-2.5 py-1 rounded-full">
-            Win ₹{Number(amount) >= 50 ? (Number(amount) * 2).toLocaleString("en-IN") : 100}
-          </span>
+         <span className="text-xs font-semibold text-green-600 bg-green-50 border border-green-200 px-2.5 py-1 rounded-full">
+  Win ₹{Number(amount) >= 50
+    ? (Number(amount) * 2 * 0.975).toLocaleString("en-IN")
+    : 100}
+</span>
         </div>
 
         {/* Preset Amount Pills */}
