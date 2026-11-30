@@ -4,6 +4,8 @@ const { protect } = require("../middleware/authMiddleware");
 const { adminOnly } = require("../middleware/adminMiddleware");
 const ctrl = require("../controllers/adminController");
 const ludoAdminCtrl = require("../controllers/ludoAdminController");
+const qrAdminCtrl = require("../controllers/qrAdminController");
+const { handleQrUpload } = require("../middleware/qrUploadMiddleware");
 
 const admin = [protect, adminOnly];
 
@@ -45,6 +47,10 @@ router.get("/matches/:id/registrations", ...admin, ctrl.getMatchRegistrations);
 router.get("/settings", ...admin, ctrl.getSettings);
 router.put("/settings/upi", ...admin, ctrl.updateUpiSettings);
 router.put("/settings", ...admin, ctrl.updateSettings);
+
+// Payment QR Management
+router.get("/payment-qr", ...admin, qrAdminCtrl.getPaymentQr);
+router.put("/payment-qr", ...admin, handleQrUpload, qrAdminCtrl.updatePaymentQr);
 
 // Activity logs
 router.get("/activity-logs", ...admin, ctrl.getActivityLogs);

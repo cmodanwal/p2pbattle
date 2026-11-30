@@ -237,37 +237,48 @@ export default function WalletPage() {
       </div>
 
       {/* Deposit Modal */}
-      <Modal open={depositOpen} onClose={() => setDepositOpen(false)} title="💰 Add Money via UPI">
+      <Modal open={depositOpen} onClose={() => setDepositOpen(false)} title="📱 Add Money via PhonePe QR">
         {settings.depositsEnabled === false ? (
           <div className="text-center py-6">
             <p className="text-red-500 font-medium">Deposits are temporarily disabled. Please check back later.</p>
           </div>
+        ) : !settings.paymentQrActive || !settings.paymentQrUrl ? (
+          <div className="text-center py-8 space-y-3">
+            <p className="text-4xl">⚠️</p>
+            <p className="text-gray-800 font-semibold text-sm">
+              No active payment QR code is available right now.
+            </p>
+            <p className="text-gray-500 text-xs">
+              Please try again later or contact support.
+            </p>
+            <button
+              type="button"
+              onClick={() => setDepositOpen(false)}
+              className="mt-2 px-6 py-2.5 rounded-xl border border-gray-200 text-gray-600 text-sm font-medium hover:bg-gray-50"
+            >
+              Close
+            </button>
+          </div>
         ) : (
           <form onSubmit={handleDeposit} className="space-y-4">
-            {/* UPI ID */}
-            <div className="bg-orange-50 border border-orange-200 rounded-xl p-4">
-              <p className="text-xs text-gray-500 uppercase tracking-widest mb-1">Send payment to this UPI ID</p>
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-gray-900 font-mono font-bold text-base break-all">{settings.upiId || "Loading..."}</span>
-                <button
-                  type="button"
-                  onClick={copyUpi}
-                  className="flex items-center gap-1 text-xs px-3 py-1.5 bg-orange-500 hover:bg-orange-600 text-white rounded-lg transition-colors shrink-0"
-                >
-                  {copied ? <CheckCircle size={13} /> : <Copy size={13} />}
-                  {copied ? "Copied!" : "Copy"}
-                </button>
+            {/* Active QR Code */}
+            <div className="bg-orange-50 border border-orange-200 rounded-2xl p-4 text-center">
+              <p className="text-xs font-bold text-orange-700 uppercase tracking-wider mb-3">
+                Scan & Pay using PhonePe
+              </p>
+              <div className="bg-white p-3 rounded-xl inline-block shadow-sm border border-orange-100">
+                <img
+                  src={settings.paymentQrUrl}
+                  alt="PhonePe Payment QR"
+                  className="w-48 h-48 object-contain mx-auto"
+                />
               </div>
+              {depositAmount && Number(depositAmount) > 0 && (
+                <p className="mt-2.5 text-sm font-bold text-green-700">
+                  Amount to Pay: ₹{Number(depositAmount).toLocaleString("en-IN")}
+                </p>
+              )}
             </div>
-
-            {/* Pay Now button */}
-            <a
-              href={generatedUpiLink || undefined}
-              onClick={(e) => { if (!settings.upiId) { e.preventDefault(); alert("UPI ID not configured."); } }}
-              className="block w-full text-center bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 px-6 rounded-xl transition-colors"
-            >
-              Pay Now via Any UPI App
-            </a>
 
             {settings.depositInstructions && (
               <div className="bg-blue-50 border border-blue-200 rounded-xl p-3">
@@ -281,23 +292,23 @@ export default function WalletPage() {
               <input
                 type="number" min="1" value={depositAmount}
                 onChange={(e) => setDepositAmount(e.target.value)}
-                placeholder="Enter amount" required
+                placeholder="Enter amount paid" required
                 className="w-full bg-white border border-gray-200 rounded-xl px-4 py-3 text-gray-900 placeholder-gray-400 focus:outline-none focus:border-orange-400 focus:ring-2 focus:ring-orange-100 transition-all"
               />
             </div>
 
             <div>
               <label className="text-sm font-medium text-gray-700 block mb-1">
-                UTR Number * <span className="text-red-500 text-xs">(mandatory)</span>
+                UTR Number * <span className="text-red-500 text-xs">(compulsory)</span>
               </label>
               <input
                 type="text" value={depositUtr}
                 onChange={(e) => setDepositUtr(e.target.value)}
-                placeholder="Enter UTR/transaction reference"
+                placeholder="Enter 12-digit PhonePe UTR number"
                 required minLength={6}
                 className="w-full bg-white border border-gray-200 rounded-xl px-4 py-3 text-gray-900 placeholder-gray-400 focus:outline-none focus:border-orange-400 focus:ring-2 focus:ring-orange-100 transition-all"
               />
-              <p className="text-xs text-gray-400 mt-1">Find UTR no. in your UPI App → Transaction History</p>
+              <p className="text-xs text-gray-400 mt-1">Find UTR no. in PhonePe → History → Transaction Details</p>
             </div>
 
             {depositMsg && (
@@ -305,15 +316,15 @@ export default function WalletPage() {
             )}
 
             <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-3">
-              <p className="text-xs text-yellow-700">⚠️ Your balance will NOT increase automatically. Admin will verify your payment and approve within 24 hours.</p>
+              <p className="text-xs text-yellow-700">⚠️ Your balance will NOT increase automatically. Admin will verify your UTR and approve your deposit.</p>
             </div>
 
             <div className="flex gap-3 pt-1">
               <button type="button" onClick={() => setDepositOpen(false)} className="flex-1 py-3 rounded-xl border border-gray-200 text-gray-500 hover:bg-gray-50 font-medium transition-colors">
                 Cancel
               </button>
-              <button type="submit" disabled={depositLoading} className="flex-1 py-3 rounded-xl bg-green-500 hover:bg-green-600 text-white font-bold transition-colors disabled:opacity-50">
-                {depositLoading ? "Submitting..." : "Submit Request"}
+              <button type="submit" disabled={depositLoading} className="flex-1 py-3 rounded-xl bg-green-500 hover:bg-green-600 text-white font-bold text-xs sm:text-sm transition-colors disabled:opacity-50">
+                {depositLoading ? "Submitting..." : "SUBMIT PAYMENT REQUEST"}
               </button>
             </div>
           </form>

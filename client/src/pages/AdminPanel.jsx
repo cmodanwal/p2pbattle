@@ -4,6 +4,7 @@ import axios from "axios";
 import { useAuth } from "../context/AuthContext";
 import { useNavigate } from "react-router-dom";
 import AdminLudoResults from "../components/AdminLudoResults";
+import AdminPaymentQr from "../components/AdminPaymentQr";
 
 // const API = import.meta.env.VITE_API_URL;
 
@@ -87,6 +88,7 @@ const TABS = [
   { id: "matches", label: "🎮 Matches" },
   { id: "ludo-results", label: "🎲 Ludo Results" },
   { id: "deposits", label: "💰 Deposits" },
+  { id: "payment-qr", label: "📱 Payment QR" },
   { id: "withdrawals", label: "🏧 Withdrawals" },
   { id: "wallet", label: "✏️ Wallet" },
   { id: "transactions", label: "📋 Transactions" },
@@ -876,6 +878,13 @@ export default function AdminPanel() {
               {activeTab === "ludo-results" && (
                 <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
                   <AdminLudoResults showMsg={showMsg} />
+                </motion.div>
+              )}
+
+              {/* ── PAYMENT QR MANAGEMENT ────────────────── */}
+              {activeTab === "payment-qr" && (
+                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+                  <AdminPaymentQr showMsg={showMsg} />
                 </motion.div>
               )}
 

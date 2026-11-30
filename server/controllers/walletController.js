@@ -1,5 +1,6 @@
 const Transaction = require("../models/Transaction");
 const User = require("../models/User");
+const PlatformSettings = require("../models/PlatformSettings");
 const { sendTelegramMessage } = require("../utils/telegram");
 
 // Helper: log activity
@@ -23,6 +24,19 @@ const getBalance = async (req, res) => {
 // POST /api/wallet/deposit-request
 const depositRequest = async (req, res) => {
   try {
+    const qrSettings = await PlatformSettings.find({
+      key: { $in: ["paymentQrActive", "paymentQrUrl", "depositsEnabled"] },
+    });
+    const settingsMap = {};
+    qrSettings.forEach((s) => { settingsMap[s.key] = s.value; });
+
+    if (settingsMap.depositsEnabled === false) {
+      return res.status(400).json({ message: "Deposits are temporarily disabled. Please check back later." });
+    }
+    if (!settingsMap.paymentQrActive || !settingsMap.paymentQrUrl) {
+      return res.status(400).json({ message: "No active payment QR code is configured. Please try again later." });
+    }
+
     const { amount, utr } = req.body;
 
     if (!amount || Number(amount) <= 0) {
