@@ -1,8 +1,6 @@
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import axios from "axios";
-import { useNavigate } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
 
 const API = import.meta.env.VITE_API_URL;
 
@@ -20,16 +18,16 @@ const creditTypes = new Set(["deposit", "admin_credit", "prize_credit", "match_r
 
 const StatusBadge = ({ status }) => {
   const configs = {
-    pending: "bg-yellow-500/20 text-yellow-400 border-yellow-500/30",
-    approved: "bg-green-500/20 text-green-400 border-green-500/30",
-    rejected: "bg-red-500/20 text-red-400 border-red-500/30",
-    completed: "bg-blue-500/20 text-blue-400 border-blue-500/30",
-    paid: "bg-green-500/20 text-green-400 border-green-500/30",
-    failed: "bg-red-500/20 text-red-400 border-red-500/30",
-    refunded: "bg-purple-500/20 text-purple-400 border-purple-500/30",
+    pending: "bg-yellow-50 text-yellow-600 border-yellow-200",
+    approved: "bg-green-50 text-green-600 border-green-200",
+    rejected: "bg-red-50 text-red-500 border-red-200",
+    completed: "bg-blue-50 text-blue-600 border-blue-200",
+    paid: "bg-green-50 text-green-600 border-green-200",
+    failed: "bg-red-50 text-red-500 border-red-200",
+    refunded: "bg-purple-50 text-purple-600 border-purple-200",
   };
   return (
-    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border ${configs[status] || "bg-zinc-700 text-zinc-400 border-zinc-600"}`}>
+    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold border ${configs[status] || "bg-gray-100 text-gray-500 border-gray-200"}`}>
       {status}
     </span>
   );
@@ -38,7 +36,6 @@ const StatusBadge = ({ status }) => {
 const typeFilters = ["all", "deposit", "withdraw", "match_entry", "match_refund", "prize_credit", "admin_credit", "admin_debit"];
 
 export default function TransactionsPage() {
-  const navigate = useNavigate();
   const [transactions, setTransactions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState("all");
@@ -53,92 +50,75 @@ export default function TransactionsPage() {
   const filtered = filter === "all" ? transactions : transactions.filter((t) => t.type === filter);
 
   return (
-    <div className="min-h-screen bg-zinc-950 text-white px-4 py-8">
-      <div className="max-w-4xl mx-auto">
-        <div className="flex items-center justify-between mb-8">
-          <div>
-            <h1 className="text-3xl font-bold bg-gradient-to-r from-white to-zinc-400 bg-clip-text text-transparent">
-              Transaction History
-            </h1>
-            <p className="text-zinc-500 text-sm mt-1">Your complete ledger</p>
-          </div>
-          <button onClick={() => navigate("/dashboard")} className="flex items-center gap-1 text-zinc-400 hover:text-white text-sm transition-colors">
-            <ArrowLeft size={16} /> Dashboard
-          </button>
-        </div>
+    <div className="max-w-2xl mx-auto px-4 py-5">
+      <h1 className="text-lg font-bold text-gray-900 mb-4">Transaction History</h1>
 
-        {/* Filter */}
-        <div className="flex gap-2 flex-wrap mb-6">
-          {typeFilters.map((f) => (
-            <button
-              key={f}
-              onClick={() => setFilter(f)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all capitalize ${
-                filter === f
-                  ? "bg-orange-500 text-white"
-                  : "bg-zinc-800 text-zinc-400 hover:text-white"
-              }`}
-            >
-              {f.replace(/_/g, " ")}
-            </button>
+      {/* Filter chips */}
+      <div className="flex gap-2 flex-wrap mb-5">
+        {typeFilters.map((f) => (
+          <button
+            key={f}
+            onClick={() => setFilter(f)}
+            className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all border capitalize ${
+              filter === f
+                ? "bg-orange-500 text-white border-orange-500"
+                : "bg-white text-gray-500 border-gray-200 hover:border-orange-300 hover:text-orange-500"
+            }`}
+          >
+            {f.replace(/_/g, " ")}
+          </button>
+        ))}
+      </div>
+
+      {loading ? (
+        <div className="space-y-2">
+          {[1, 2, 3, 4].map((i) => (
+            <div key={i} className="bg-white rounded-xl border border-gray-100 p-4 animate-pulse flex items-center gap-3">
+              <div className="w-9 h-9 bg-gray-100 rounded-full" />
+              <div className="flex-1 space-y-2">
+                <div className="h-3.5 bg-gray-100 rounded w-1/3" />
+                <div className="h-3 bg-gray-50 rounded w-1/4" />
+              </div>
+              <div className="h-5 w-16 bg-gray-100 rounded" />
+            </div>
           ))}
         </div>
-
-        {loading ? (
-          <div className="text-center py-20 text-zinc-600">Loading...</div>
-        ) : filtered.length === 0 ? (
-          <div className="text-center py-20 border border-zinc-800 rounded-2xl text-zinc-600">
-            No transactions found
-          </div>
-        ) : (
-          <div className="overflow-x-auto rounded-xl border border-zinc-800">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="bg-zinc-900 text-zinc-400 text-left">
-                  <th className="px-4 py-3 font-medium">Type</th>
-                  <th className="px-4 py-3 font-medium">Amount</th>
-                  <th className="px-4 py-3 font-medium">Status</th>
-                  <th className="px-4 py-3 font-medium">UTR</th>
-                  <th className="px-4 py-3 font-medium">Description</th>
-                  <th className="px-4 py-3 font-medium">Date</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map((t, i) => (
-                  <tr
-                    key={t._id}
-                    className={`border-t border-zinc-800 hover:bg-zinc-900/50 transition-colors ${
-                      i % 2 === 0 ? "bg-zinc-950" : "bg-zinc-900/30"
-                    }`}
-                  >
-                    <td className="px-4 py-3">
-                      <span className="flex items-center gap-2">
-                        <span>{typeEmoji[t.type] || "💫"}</span>
-                        <span className="capitalize text-white text-xs">{t.type?.replace(/_/g, " ")}</span>
-                      </span>
-                    </td>
-                    <td className={`px-4 py-3 font-bold ${creditTypes.has(t.type) ? "text-green-400" : "text-orange-400"}`}>
-                      {creditTypes.has(t.type) ? "+" : "-"}₹{t.amount?.toLocaleString("en-IN")}
-                    </td>
-                    <td className="px-4 py-3">
-                      <StatusBadge status={t.status} />
-                    </td>
-                    <td className="px-4 py-3 text-zinc-500 text-xs font-mono">
-                      {t.utr || "—"}
-                    </td>
-                    <td className="px-4 py-3 text-zinc-500 text-xs max-w-[200px] truncate">
-                      {t.description || "—"}
-                    </td>
-                    <td className="px-4 py-3 text-zinc-500 text-xs whitespace-nowrap">
-                      {new Date(t.createdAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+      ) : filtered.length === 0 ? (
+        <div className="text-center py-16 bg-white rounded-2xl border border-gray-100">
+          <p className="text-3xl mb-2">📋</p>
+          <p className="text-gray-500 text-sm">No transactions found</p>
+        </div>
+      ) : (
+        <div className="space-y-2">
+          {filtered.map((t, i) => (
+            <motion.div
+              key={t._id}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: i * 0.03 }}
+              className="flex items-center justify-between bg-white border border-gray-100 rounded-xl px-4 py-3 shadow-sm"
+            >
+              <div className="flex items-center gap-3">
+                <span className="text-xl">{typeEmoji[t.type] || "💫"}</span>
+                <div>
+                  <p className="text-sm font-semibold text-gray-800 capitalize">{t.type?.replace(/_/g, " ")}</p>
+                  <p className="text-xs text-gray-400">
+                    {new Date(t.createdAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}
+                  </p>
+                  {t.utr && <p className="text-xs text-gray-300 font-mono">UTR: {t.utr}</p>}
+                  {t.description && <p className="text-xs text-gray-400 max-w-[180px] truncate">{t.description}</p>}
+                </div>
+              </div>
+              <div className="flex flex-col items-end gap-1.5">
+                <p className={`font-bold text-sm ${creditTypes.has(t.type) ? "text-green-600" : "text-orange-500"}`}>
+                  {creditTypes.has(t.type) ? "+" : "-"}₹{t.amount?.toLocaleString("en-IN")}
+                </p>
+                <StatusBadge status={t.status} />
+              </div>
+            </motion.div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

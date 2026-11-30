@@ -17,6 +17,7 @@ import MatchesPage from "./pages/MatchesPage";
 import ProfilePage from "./pages/ProfilePage";
 import TransactionsPage from "./pages/TransactionsPage";
 import { ProtectedRoute, AdminRoute } from "./components/ProtectedRoute";
+import AppLayout from "./components/AppLayout";
 
 const AnimatedRoutes = () => {
   const location = useLocation();
@@ -29,22 +30,35 @@ const AnimatedRoutes = () => {
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
 
-        {/* Player Protected */}
+        {/* Player Protected – wrapped in AppLayout */}
         <Route element={<ProtectedRoute />}>
-          <Route path="/dashboard" element={<Dashboard />} />
-          <Route path="/wallet" element={<WalletPage />} />
-          <Route path="/matches" element={<MatchesPage />} />
-          <Route path="/profile" element={<ProfilePage />} />
-          <Route path="/transactions" element={<TransactionsPage />} />
+          <Route
+            path="/matches"
+            element={<AppLayout><MatchesPage /></AppLayout>}
+          />
+          <Route
+            path="/wallet"
+            element={<AppLayout><WalletPage /></AppLayout>}
+          />
+          <Route
+            path="/profile"
+            element={<AppLayout><ProfilePage /></AppLayout>}
+          />
+          <Route
+            path="/transactions"
+            element={<AppLayout><TransactionsPage /></AppLayout>}
+          />
+          {/* Dashboard redirects to matches */}
+          <Route path="/dashboard" element={<Navigate to="/matches" replace />} />
         </Route>
 
-        {/* Admin Protected */}
+        {/* Admin Protected – NO AppLayout */}
         <Route element={<AdminRoute />}>
           <Route path="/admin" element={<AdminPanel />} />
           <Route path="/admin/*" element={<AdminPanel />} />
         </Route>
 
-        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route path="*" element={<Navigate to="/matches" replace />} />
       </Routes>
     </AnimatePresence>
   );

@@ -1,10 +1,8 @@
 import { useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import { useNavigate, Link } from "react-router-dom";
-import Button from "../components/ui/Button";
-import Input from "../components/ui/Input";
-import Card from "../components/ui/Card";
 import { motion } from "framer-motion";
+import { User, Phone, Lock, CreditCard, Loader2 } from "lucide-react";
 
 const Register = () => {
   const [formData, setFormData] = useState({
@@ -59,106 +57,98 @@ const Register = () => {
     }
   };
 
-  return (
-    <div className="flex min-h-screen items-center justify-center bg-background p-4 font-sans text-text relative overflow-hidden">
-      <div className="absolute top-[-10%] right-[-10%] w-[40%] h-[40%] bg-primary/20 rounded-full blur-[100px] pointer-events-none" />
-      <div className="absolute bottom-[-10%] left-[-10%] w-[40%] h-[40%] bg-secondary/20 rounded-full blur-[100px] pointer-events-none" />
+  const fields = [
+    { name: "name", label: "Full Name", type: "text", icon: User, placeholder: "Enter your full name" },
+    { name: "phone", label: "Phone Number", type: "tel", icon: Phone, placeholder: "10-digit mobile number", inputMode: "numeric", maxLength: 10 },
+    { name: "pin", label: "6-Digit PIN", type: "password", icon: Lock, placeholder: "Set a 6-digit PIN", inputMode: "numeric", maxLength: 6 },
+    { name: "confirmPin", label: "Confirm PIN", type: "password", icon: Lock, placeholder: "Re-enter your PIN", inputMode: "numeric", maxLength: 6 },
+    { name: "upiId", label: "UPI ID", type: "text", icon: CreditCard, placeholder: "e.g. name@paytm or phone@upi" },
+  ];
 
-      <Card className="w-full max-w-md z-10">
-        <div className="text-center mb-6">
-          <h2 className="text-3xl font-heading font-bold text-primary tracking-wider">
-            NEW OPERATIVE
-          </h2>
-          <p className="text-muted text-sm mt-2">Create your player account</p>
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-gray-50 p-4">
+      {/* Background decoration */}
+      <div className="absolute top-0 left-0 w-full h-40 bg-gradient-to-br from-orange-500 to-orange-400 rounded-b-[3rem]" />
+
+      <motion.div
+        initial={{ opacity: 0, y: 24 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="w-full max-w-sm z-10 relative"
+      >
+        {/* Logo */}
+        <div className="text-center mb-6 mt-2">
+          <div className="inline-flex items-center justify-center w-14 h-14 bg-white rounded-2xl shadow-lg mb-2">
+            <span className="text-2xl">🏆</span>
+          </div>
+          <h1 className="text-xl font-bold text-orange-500">Create Account</h1>
+          <p className="text-orange-100 text-sm mt-0.5">Join BATTLEMANIA today</p>
         </div>
 
-        {error && (
-          <motion.div
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="bg-red-500/10 border border-red-500/50 text-red-400 p-3 rounded-lg mb-4 text-center text-sm font-medium"
-          >
-            {error}
-          </motion.div>
-        )}
-        {success && (
-          <motion.div
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="bg-green-500/10 border border-green-500/50 text-green-400 p-3 rounded-lg mb-4 text-center text-sm font-medium"
-          >
-            {success}
-          </motion.div>
-        )}
+        {/* Card */}
+        <div className="bg-white rounded-3xl shadow-xl p-6">
+          {error && (
+            <motion.div
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="bg-red-50 border border-red-200 text-red-600 p-3 rounded-xl mb-4 text-center text-sm font-medium"
+            >
+              {error}
+            </motion.div>
+          )}
+          {success && (
+            <motion.div
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="bg-green-50 border border-green-200 text-green-600 p-3 rounded-xl mb-4 text-center text-sm font-medium"
+            >
+              {success}
+            </motion.div>
+          )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <Input
-            label="FULL NAME"
-            type="text"
-            name="name"
-            value={formData.name}
-            onChange={handleChange}
-            required
-            placeholder="Enter your full name"
-          />
-          <Input
-            label="PHONE NUMBER"
-            type="tel"
-            name="phone"
-            value={formData.phone}
-            onChange={handleChange}
-            required
-            placeholder="10-digit mobile number"
-            maxLength={10}
-            inputMode="numeric"
-          />
-          <Input
-            label="6-DIGIT PIN"
-            type="password"
-            name="pin"
-            value={formData.pin}
-            onChange={handleChange}
-            required
-            placeholder="Set a 6-digit PIN"
-            maxLength={6}
-            inputMode="numeric"
-          />
-          <Input
-            label="CONFIRM PIN"
-            type="password"
-            name="confirmPin"
-            value={formData.confirmPin}
-            onChange={handleChange}
-            required
-            placeholder="Re-enter your PIN"
-            maxLength={6}
-            inputMode="numeric"
-          />
-          {/* <Input
-            label="UPI ID"
-            type="text"
-            name="upiId"
-            value={formData.upiId}
-            onChange={handleChange}
-            required
-            placeholder="e.g. name@paytm or phone@upi"
-          />
-          <p className="text-xs text-zinc-500 -mt-1">
-            Your UPI ID will be used for withdrawal payments
-          </p> */}
+          <form onSubmit={handleSubmit} className="space-y-3.5">
+            {fields.map(({ name, label, type, icon: Icon, placeholder, inputMode, maxLength }) => (
+              <div key={name}>
+                <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider block mb-1.5">
+                  {label}
+                </label>
+                <div className="relative">
+                  <Icon size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
+                  <input
+                    type={type}
+                    name={name}
+                    value={formData[name]}
+                    onChange={handleChange}
+                    required
+                    placeholder={placeholder}
+                    inputMode={inputMode}
+                    maxLength={maxLength}
+                    className="w-full bg-gray-50 border border-gray-200 rounded-xl pl-10 pr-4 py-2.5 text-gray-900 placeholder-gray-400 focus:outline-none focus:border-orange-400 focus:ring-2 focus:ring-orange-100 transition-all text-sm"
+                  />
+                </div>
+                {name === "upiId" && (
+                  <p className="text-xs text-gray-400 mt-1">Used for withdrawal payments</p>
+                )}
+              </div>
+            ))}
 
-          <Button type="submit" className="w-full mt-2" disabled={loading}>
-            {loading ? "REGISTERING..." : "INITIATE REGISTRATION"}
-          </Button>
-        </form>
+            <motion.button
+              whileTap={{ scale: 0.98 }}
+              type="submit"
+              disabled={loading}
+              className="w-full bg-orange-500 hover:bg-orange-600 text-white font-bold py-3.5 rounded-xl transition-colors flex items-center justify-center gap-2 mt-2 disabled:opacity-60"
+            >
+              {loading ? <><Loader2 size={18} className="animate-spin" /> Registering...</> : "Create Account"}
+            </motion.button>
+          </form>
 
-        <p className="mt-5 text-center text-sm text-muted">
-          Already Active?{" "}
-          <Link to="/login" className="text-primary hover:text-secondary transition-colors font-semibold">
-            ACCESS TERMINAL
-          </Link>
-        </p>
-      </Card>
+          <p className="mt-4 text-center text-sm text-gray-500">
+            Already have an account?{" "}
+            <Link to="/login" className="text-orange-500 hover:text-orange-600 font-semibold transition-colors">
+              Login
+            </Link>
+          </p>
+        </div>
+      </motion.div>
     </div>
   );
 };
