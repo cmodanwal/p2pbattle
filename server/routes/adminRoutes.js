@@ -3,6 +3,7 @@ const router = express.Router();
 const { protect } = require("../middleware/authMiddleware");
 const { adminOnly } = require("../middleware/adminMiddleware");
 const ctrl = require("../controllers/adminController");
+const ludoAdminCtrl = require("../controllers/ludoAdminController");
 
 const admin = [protect, adminOnly];
 
@@ -47,5 +48,10 @@ router.put("/settings", ...admin, ctrl.updateSettings);
 
 // Activity logs
 router.get("/activity-logs", ...admin, ctrl.getActivityLogs);
+
+// Ludo Results verification
+router.get("/ludo-results", ...admin, ludoAdminCtrl.getLudoResults);
+router.patch("/ludo-results/:id/approve", ...admin, ludoAdminCtrl.approveLudoResult);
+router.patch("/ludo-results/:id/reject", ...admin, ludoAdminCtrl.rejectLudoResult);
 
 module.exports = router;

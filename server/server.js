@@ -2,6 +2,7 @@ require("dotenv").config();
 const express = require("express");
 const mongoose = require("mongoose");
 const cors = require("cors");
+const path = require("path");
 let rateLimit, helmet;
 try { rateLimit = require("express-rate-limit"); } catch(e) { rateLimit = null; }
 try { helmet = require("helmet"); } catch(e) { helmet = null; }
@@ -24,6 +25,7 @@ app.use(cors({
 // ─── Body Parsers ─────────────────────────────────────────────────────────────
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
 // ─── Rate Limiting ────────────────────────────────────────────────────────────
 let loginLimiter = (req, res, next) => next();
@@ -40,6 +42,8 @@ if (rateLimit) {
 }
 app.use(globalLimiter);
 
+const { startLudoExpirationWorker } = require("./workers/ludoExpirationWorker");
+
 // ─── Database ─────────────────────────────────────────────────────────────────
 const connectDB = async () => {
   try {
@@ -47,6 +51,7 @@ const connectDB = async () => {
       serverSelectionTimeoutMS: 5000,
     });
     console.log("✅ MongoDB connected");
+    startLudoExpirationWorker();
   } catch (err) {
     console.error("MongoDB connection error:", err.message);
     try {
@@ -56,6 +61,7 @@ const connectDB = async () => {
       const uri = mongod.getUri();
       await mongoose.connect(uri);
       console.log("✅ Connected to in-memory MongoDB at:", uri);
+      startLudoExpirationWorker();
     } catch (fallbackErr) {
       console.error("Fallback failed:", fallbackErr);
       process.exit(1);
@@ -71,6 +77,7 @@ app.use("/api/auth", require("./routes/authRoutes"));
 app.use("/api/wallet", require("./routes/walletRoutes"));
 app.use("/api/admin", require("./routes/adminRoutes"));
 app.use("/api/matches", require("./routes/matchRoutes"));
+app.use("/api/ludo", require("./routes/ludoRoutes"));
 app.use("/api/settings", require("./routes/settingsRoutes"));
 
 // app.get("/api/health", (req, res) => {

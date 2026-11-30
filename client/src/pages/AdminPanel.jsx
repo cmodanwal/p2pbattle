@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import axios from "axios";
 import { useAuth } from "../context/AuthContext";
 import { useNavigate } from "react-router-dom";
+import AdminLudoResults from "../components/AdminLudoResults";
 
 // const API = import.meta.env.VITE_API_URL;
 
@@ -84,6 +85,7 @@ const TABS = [
   { id: "dashboard", label: "📊 Dashboard" },
   { id: "players", label: "👥 Players" },
   { id: "matches", label: "🎮 Matches" },
+  { id: "ludo-results", label: "🎲 Ludo Results" },
   { id: "deposits", label: "💰 Deposits" },
   { id: "withdrawals", label: "🏧 Withdrawals" },
   { id: "wallet", label: "✏️ Wallet" },
@@ -867,6 +869,13 @@ export default function AdminPanel() {
                       </button>
                     </form>
                   </div>
+                </motion.div>
+              )}
+
+              {/* ── LUDO RESULTS ─────────────────────────── */}
+              {activeTab === "ludo-results" && (
+                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+                  <AdminLudoResults showMsg={showMsg} />
                 </motion.div>
               )}
 

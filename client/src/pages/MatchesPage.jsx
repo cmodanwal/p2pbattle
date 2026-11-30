@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import axios from "axios";
 import { Users, Trophy, Zap, Clock } from "lucide-react";
+import LudoMatchmaking from "../components/LudoMatchmaking";
 
 const API = import.meta.env.VITE_API_URL;
 
@@ -88,15 +89,19 @@ export default function MatchesPage() {
         ))}
       </div>
 
-      {/* Section Title */}
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-base font-bold text-gray-800">
-          {activeGame === "all" ? "Available Matches" : `${activeGame} Matches`}
-        </h2>
-        {!loading && (
-          <span className="text-xs text-gray-400">{filtered.length} match{filtered.length !== 1 ? "es" : ""}</span>
-        )}
-      </div>
+      {activeGame === "LUDO" ? (
+        <LudoMatchmaking />
+      ) : (
+        <>
+          {/* Section Title */}
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-base font-bold text-gray-800">
+              {activeGame === "all" ? "Available Matches" : `${activeGame} Matches`}
+            </h2>
+            {!loading && (
+              <span className="text-xs text-gray-400">{filtered.length} match{filtered.length !== 1 ? "es" : ""}</span>
+            )}
+          </div>
 
       {loading ? (
         <div className="space-y-3">
@@ -216,6 +221,8 @@ export default function MatchesPage() {
             </motion.div>
           ))}
         </div>
+      )}
+        </>
       )}
     </div>
   );
