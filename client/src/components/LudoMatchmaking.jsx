@@ -330,7 +330,7 @@ export default function LudoMatchmaking() {
                         <div className="flex items-center gap-3 text-xs text-gray-400 mt-0.5">
                           <span className="font-semibold text-orange-500">Entry: ₹{match.entryFee}</span>
                           <span className="font-semibold text-green-600 flex items-center gap-0.5">
-                            <Trophy size={11} /> Win: ₹{match.prizePool* 2 * 0.975}
+                            <Trophy size={11} /> Win: ₹{match.prizePool * 0.975}
                           </span>
                         </div>
                       </div>
@@ -396,7 +396,7 @@ export default function LudoMatchmaking() {
                         </span>
                       </div>
                       <p className="text-xs text-gray-400 mt-0.5">
-                        Entry: ₹{m.entryFee} • Prize: ₹{m.prizePool* 2 * 0.975}
+                        Entry: ₹{m.entryFee} • Prize: ₹{m.prizePool * 0.975}
                         {m.refundStatus === "REFUNDED" && " • Refunded"}
                         {m.winnerId && ` • Winner: ${m.winnerId.name}`}
                       </p>
