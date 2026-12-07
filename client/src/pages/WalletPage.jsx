@@ -1,8 +1,9 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import axios from "axios";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { Copy, CheckCircle, Plus, ArrowDownToLine } from "lucide-react";
+import { Plus, ArrowDownToLine } from "lucide-react";
 
 const API = import.meta.env.VITE_API_URL;
 
@@ -56,19 +57,18 @@ const creditTypes = new Set(["deposit", "admin_credit", "prize_credit", "match_r
 
 export default function WalletPage() {
   const { user, refreshUser } = useAuth();
+  const navigate = useNavigate();
 
   const [balance, setBalance] = useState(null);
   const [transactions, setTransactions] = useState([]);
   const [loadingBalance, setLoadingBalance] = useState(true);
   const [settings, setSettings] = useState({});
-  const [copied, setCopied] = useState(false);
 
   const [depositOpen, setDepositOpen] = useState(false);
   const [withdrawOpen, setWithdrawOpen] = useState(false);
 
   const [depositAmount, setDepositAmount] = useState("");
   const [depositUtr, setDepositUtr] = useState("");
-  const [depositFile, setDepositFile] = useState(null);
   const [depositLoading, setDepositLoading] = useState(false);
   const [depositMsg, setDepositMsg] = useState("");
 
@@ -95,34 +95,26 @@ export default function WalletPage() {
 
   useEffect(() => { fetchData(); }, []);
 
-  const copyUpi = async () => {
-    if (settings.upiId) {
-      await navigator.clipboard.writeText(settings.upiId);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    }
-  };
-
   const handleDeposit = async (e) => {
     e.preventDefault();
-    if (!depositUtr.trim() || depositUtr.trim().length < 6) {
-      return setDepositMsg("UTR number is required (minimum 6 characters)");
+    const parsedAmt = Number(depositAmount);
+    if (!Number.isFinite(parsedAmt) || parsedAmt <= 0) {
+      return setDepositMsg("Please enter a valid amount greater than ₹0");
+    }
+    const cleanUtr = depositUtr.trim();
+    if (!cleanUtr || cleanUtr.length < 6) {
+      return setDepositMsg("UTR number is compulsory (minimum 6 characters)");
     }
     setDepositLoading(true);
     setDepositMsg("");
     try {
-      const formData = new FormData();
-      formData.append("amount", depositAmount);
-      formData.append("utr", depositUtr.trim());
-      if (depositFile) formData.append("paymentProof", depositFile);
-
-      await axios.post(`${API}/wallet/deposit-request`, formData, {
-        headers: { "Content-Type": "multipart/form-data" },
+      await axios.post(`${API}/wallet/deposit-request`, {
+        amount: parsedAmt,
+        utr: cleanUtr,
       });
       setDepositMsg("✅ Deposit request submitted! Awaiting admin approval. Balance will update after approval.");
       setDepositAmount("");
       setDepositUtr("");
-      setDepositFile(null);
       fetchData();
     } catch (err) {
       setDepositMsg(err.response?.data?.message || "Failed to submit deposit");
@@ -147,16 +139,6 @@ export default function WalletPage() {
       setWithdrawLoading(false);
     }
   };
-
-  const generatedUpiLink = settings.upiId
-    ? `upi://pay?${new URLSearchParams({
-        pa: settings.upiId.trim(),
-        pn: "P2PTournament",
-        cu: "INR",
-        tn: "Wallet Deposit",
-        tr: `P2P${Date.now()}`
-      }).toString()}`
-    : "";
 
   return (
     <div className="max-w-2xl mx-auto px-4 py-5">
@@ -280,12 +262,13 @@ export default function WalletPage() {
               )}
             </div>
 
-            {settings.depositInstructions && (
-              <div className="bg-blue-50 border border-blue-200 rounded-xl p-3">
-                <p className="text-xs text-blue-600 font-medium mb-1">📋 Payment Instructions</p>
-                <pre className="text-xs text-gray-600 whitespace-pre-wrap font-sans">{settings.depositInstructions}</pre>
-              </div>
-            )}
+            <div className="bg-blue-50 border border-blue-200 rounded-xl p-3">
+              <p className="text-xs text-blue-600 font-medium mb-1">📋 Payment Instructions</p>
+              <pre className="text-xs text-gray-600 whitespace-pre-wrap font-sans">
+                {settings.depositInstructions ||
+                  "1. Open PhonePe and scan the QR code above.\n2. Pay the exact amount you enter below.\n3. Copy the 12-digit UTR / Reference number from PhonePe History and submit it below."}
+              </pre>
+            </div>
 
             <div>
               <label className="text-sm font-medium text-gray-700 block mb-1">Amount (₹) *</label>
@@ -334,9 +317,21 @@ export default function WalletPage() {
       {/* Withdraw Modal */}
       <Modal open={withdrawOpen} onClose={() => setWithdrawOpen(false)} title="🏧 Withdraw Money">
         <form onSubmit={handleWithdraw} className="space-y-4">
-          <div className="bg-gray-50 border border-gray-200 rounded-xl p-3">
-            <p className="text-xs text-gray-500 mb-1">Withdrawal UPI ID</p>
-            <p className="text-gray-900 font-mono font-semibold">{user?.upiId || "Not set"}</p>
+          <div className="bg-gray-50 border border-gray-200 rounded-xl p-3 flex items-center justify-between gap-2">
+            <div>
+              <p className="text-xs text-gray-500 mb-1">Withdrawal UPI ID</p>
+              <p className="text-gray-900 font-mono font-semibold">{user?.upiId || "Not set"}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setWithdrawOpen(false);
+                navigate("/profile");
+              }}
+              className="text-xs font-semibold text-orange-500 hover:text-orange-600 underline shrink-0"
+            >
+              {user?.upiId ? "Edit" : "Set UPI"}
+            </button>
           </div>
           <div className="bg-green-50 border border-green-200 rounded-xl p-3">
             <p className="text-xs text-gray-500 mb-1">Available Balance</p>

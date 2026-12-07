@@ -41,9 +41,12 @@ const getPaymentQr = async (req, res) => {
 // PUT /api/admin/payment-qr
 const updatePaymentQr = async (req, res) => {
   try {
-    const existingUrlDoc = await PlatformSettings.findOne({ key: "paymentQrUrl" });
+    const [existingUrlDoc, existingStorageDoc] = await Promise.all([
+      PlatformSettings.findOne({ key: "paymentQrUrl" }),
+      PlatformSettings.findOne({ key: "paymentQrStorage" }),
+    ]);
     let qrImageUrl = existingUrlDoc?.value || null;
-    let storageType = null;
+    let storageType = existingStorageDoc?.value || null;
 
     if (req.file) {
       const persisted = await persistQrImage(req.file);

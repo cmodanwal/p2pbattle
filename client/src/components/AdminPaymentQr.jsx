@@ -1,10 +1,11 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import axios from "axios";
 
 const API = import.meta.env.VITE_API_URL;
 
 export default function AdminPaymentQr({ showMsg }) {
   const [currentQrUrl, setCurrentQrUrl] = useState(null);
+  const [savedIsActive, setSavedIsActive] = useState(false);
   const [isActive, setIsActive] = useState(false);
   const [instructions, setInstructions] = useState("");
   const [storageType, setStorageType] = useState(null);
@@ -12,13 +13,16 @@ export default function AdminPaymentQr({ showMsg }) {
   const [previewUrl, setPreviewUrl] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const fileInputRef = useRef(null);
 
   const fetchQr = async () => {
     setLoading(true);
     try {
       const res = await axios.get(`${API}/admin/payment-qr`);
+      const active = Boolean(res.data.isActive);
       setCurrentQrUrl(res.data.qrImageUrl || null);
-      setIsActive(Boolean(res.data.isActive));
+      setSavedIsActive(active);
+      setIsActive(active);
       setInstructions(res.data.instructions || "");
       setStorageType(res.data.storageType || null);
     } catch (err) {
@@ -41,6 +45,12 @@ export default function AdminPaymentQr({ showMsg }) {
     reader.readAsDataURL(file);
   };
 
+  const clearSelectedFile = () => {
+    setSelectedFile(null);
+    setPreviewUrl(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
+
   const handleSave = async (e) => {
     e.preventDefault();
     if (isActive && !selectedFile && !currentQrUrl) {
@@ -58,12 +68,13 @@ export default function AdminPaymentQr({ showMsg }) {
         headers: { "Content-Type": "multipart/form-data" },
       });
 
+      const nextActive = Boolean(res.data.isActive);
       setCurrentQrUrl(res.data.qrImageUrl);
-      setIsActive(Boolean(res.data.isActive));
+      setSavedIsActive(nextActive);
+      setIsActive(nextActive);
       setInstructions(res.data.instructions || "");
       setStorageType(res.data.storageType || storageType);
-      setSelectedFile(null);
-      setPreviewUrl(null);
+      clearSelectedFile();
       showMsg?.("success", res.data.message || "Payment QR saved!");
     } catch (err) {
       showMsg?.("error", err.response?.data?.message || "Failed to save payment QR");
@@ -82,19 +93,19 @@ export default function AdminPaymentQr({ showMsg }) {
     <div>
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h2 className="text-xl font-bold">Payment QR Management</h2>
+          <h2 className="text-xl font-bold tracking-wide">PAYMENT QR MANAGEMENT</h2>
           <p className="text-xs text-zinc-500 mt-0.5">
             Upload and manage the PhonePe / UPI QR code shown to players on Add Money
           </p>
         </div>
         <span
           className={`px-3 py-1 rounded-full text-xs font-bold border ${
-            isActive && currentQrUrl
+            savedIsActive && currentQrUrl
               ? "bg-green-500/20 text-green-400 border-green-500/30"
               : "bg-zinc-800 text-zinc-400 border-zinc-700"
           }`}
         >
-          {isActive && currentQrUrl ? "🟢 Active" : "⚪ Inactive"}
+          {savedIsActive && currentQrUrl ? "🟢 Active" : "⚪ Inactive"}
         </span>
       </div>
 
@@ -118,6 +129,15 @@ export default function AdminPaymentQr({ showMsg }) {
               <span className="text-xs">No QR code uploaded</span>
             </div>
           )}
+          {previewUrl && (
+            <button
+              type="button"
+              onClick={clearSelectedFile}
+              className="text-xs text-red-400 hover:text-red-300 underline mb-2"
+            >
+              Cancel new image selection
+            </button>
+          )}
           {storageType && (
             <p className="text-[11px] text-zinc-500">
               Storage: <span className="font-mono text-zinc-400">{storageType}</span>
@@ -132,6 +152,7 @@ export default function AdminPaymentQr({ showMsg }) {
               {currentQrUrl ? "Replace QR Code Image (JPG, PNG, WEBP)" : "Upload QR Code Image (JPG, PNG, WEBP)"}
             </label>
             <input
+              ref={fileInputRef}
               type="file"
               accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
               onChange={handleFileChange}

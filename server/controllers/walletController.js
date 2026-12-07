@@ -38,18 +38,22 @@ const depositRequest = async (req, res) => {
     }
 
     const { amount, utr } = req.body;
+    const parsedAmount = Number(amount);
 
-    if (!amount || Number(amount) <= 0) {
-      return res.status(400).json({ message: "Amount must be greater than 0" });
+    if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
+      return res.status(400).json({ message: "Valid amount greater than 0 is required" });
     }
 
-    if (!utr || utr.trim().length < 6) {
-      return res.status(400).json({ message: "UTR number is mandatory and must be at least 6 characters" });
+    const rawUtr = typeof utr === "string" ? utr.trim() : "";
+    if (!rawUtr || rawUtr.length < 6 || rawUtr.length > 50 || !/^[a-zA-Z0-9_-]+$/.test(rawUtr)) {
+      return res.status(400).json({
+        message: "UTR number is mandatory and must be 6-50 alphanumeric characters",
+      });
     }
 
-    const cleanUtr = utr.trim().toUpperCase();
+    const cleanUtr = rawUtr.toUpperCase();
 
-    // Duplicate UTR check
+    // Duplicate UTR check (blocks reuse of pending or approved UTRs)
     const utrExists = await Transaction.findOne({ utr: cleanUtr, type: "deposit", status: { $ne: "rejected" } });
     if (utrExists) {
       return res.status(400).json({ message: "This UTR number has already been submitted. Contact admin if this is a mistake." });
@@ -60,7 +64,7 @@ const depositRequest = async (req, res) => {
     const transaction = await Transaction.create({
       userId: req.user._id,
       type: "deposit",
-      amount: Number(amount),
+      amount: parsedAmount,
       utr: cleanUtr,
       paymentProof,
       status: "pending",
@@ -69,7 +73,7 @@ const depositRequest = async (req, res) => {
 
     // Telegram notification
     await sendTelegramMessage(
-      `💰 <b>New Deposit Request</b>\nName: ${req.user.name}\nPhone: ${req.user.phone}\nAmount: ₹${amount}\nUTR: ${cleanUtr}`
+      `💰 <b>New Deposit Request</b>\nName: ${req.user.name}\nPhone: ${req.user.phone}\nAmount: ₹${parsedAmount}\nUTR: ${cleanUtr}`
     );
 
     res.status(201).json({ message: "Deposit request submitted. Awaiting admin approval.", transaction });

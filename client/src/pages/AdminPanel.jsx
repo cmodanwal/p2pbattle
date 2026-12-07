@@ -113,6 +113,7 @@ export default function AdminPanel() {
   const [settings, setSettings] = useState({});
   const [activityLogs, setActivityLogs] = useState([]);
   const [playerSearch, setPlayerSearch] = useState("");
+  const [depositFilter, setDepositFilter] = useState("all");
 
   // Confirm dialog
   const [confirm, setConfirm] = useState({ open: false });
@@ -614,7 +615,29 @@ export default function AdminPanel() {
               {/* ── DEPOSITS ──────────────────────────────── */}
               {activeTab === "deposits" && (
                 <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-                  <h2 className="text-xl font-bold mb-6">Deposit Verification</h2>
+                  <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+                    <h2 className="text-xl font-bold">Deposit Verification</h2>
+                    <div className="flex gap-2">
+                      {["all", "pending", "approved", "rejected"].map((st) => (
+                        <button
+                          key={st}
+                          onClick={() => setDepositFilter(st)}
+                          className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize border transition-colors ${
+                            depositFilter === st
+                              ? "bg-violet-600 text-white border-violet-500"
+                              : "bg-zinc-900 text-zinc-400 border-zinc-800 hover:text-white"
+                          }`}
+                        >
+                          {st}
+                          {st === "pending" && deposits.filter((d) => d.status === "pending").length > 0 && (
+                            <span className="ml-1.5 px-1.5 py-0.5 rounded-full bg-yellow-500/20 text-yellow-300 text-[10px]">
+                              {deposits.filter((d) => d.status === "pending").length}
+                            </span>
+                          )}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                   <div className="overflow-x-auto rounded-xl border border-zinc-800">
                     <table className="w-full text-sm">
                       <thead>
@@ -625,16 +648,21 @@ export default function AdminPanel() {
                           <th className="px-4 py-3">UTR</th>
                           <th className="px-4 py-3">Proof</th>
                           <th className="px-4 py-3">Status</th>
-                          <th className="px-4 py-3">Date</th>
+                          <th className="px-4 py-3">Submitted At</th>
                           <th className="px-4 py-3">Actions</th>
                         </tr>
                       </thead>
                       <tbody>
-                        {deposits.length === 0 ? (
+                        {deposits.filter((d) => depositFilter === "all" || d.status === depositFilter).length === 0 ? (
                           <tr><td colSpan={8} className="text-center text-zinc-600 py-12">No deposit requests</td></tr>
-                        ) : deposits.map((d, i) => (
+                        ) : deposits.filter((d) => depositFilter === "all" || d.status === depositFilter).map((d, i) => (
                           <tr key={d._id} className={`border-t border-zinc-800 hover:bg-zinc-900/50 ${i % 2 === 0 ? "bg-zinc-950" : "bg-zinc-900/30"}`}>
-                            <td className="px-4 py-3 text-white font-medium">{d.name}</td>
+                            <td className="px-4 py-3">
+                              <p className="text-white font-medium">{d.name}</p>
+                              {d.upiId && d.upiId !== "N/A" && (
+                                <p className="text-zinc-500 text-xs font-mono">{d.upiId}</p>
+                              )}
+                            </td>
                             <td className="px-4 py-3 text-zinc-400 font-mono text-xs">{d.phone}</td>
                             <td className="px-4 py-3 text-green-400 font-bold">₹{d.amount?.toLocaleString("en-IN")}</td>
                             <td className="px-4 py-3 text-zinc-300 font-mono text-xs">{d.utr || "—"}</td>
@@ -644,7 +672,7 @@ export default function AdminPanel() {
                               ) : <span className="text-zinc-600 text-xs">—</span>}
                             </td>
                             <td className="px-4 py-3"><StatusBadge status={d.status} /></td>
-                            <td className="px-4 py-3 text-zinc-500 text-xs">{new Date(d.createdAt).toLocaleDateString("en-IN")}</td>
+                            <td className="px-4 py-3 text-zinc-500 text-xs whitespace-nowrap">{new Date(d.createdAt).toLocaleString("en-IN")}</td>
                             <td className="px-4 py-3">
                               {d.status === "pending" && (
                                 <div className="flex gap-2">

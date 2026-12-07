@@ -1,7 +1,11 @@
+import { useState } from "react";
+import axios from "axios";
 import { useAuth } from "../context/AuthContext";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { LogOut, Wallet, Swords, LayoutDashboard, User, ScrollText, Shield } from "lucide-react";
+import { LogOut, Wallet, Swords, User, ScrollText, Shield, Pencil, Check, X } from "lucide-react";
+
+const API = import.meta.env.VITE_API_URL;
 
 const NavItem = ({ icon: Icon, label, onClick, color = "text-zinc-400" }) => (
   <motion.button
@@ -27,8 +31,33 @@ const StatCard = ({ label, value, color = "text-white", bg = "bg-zinc-900" }) =>
 );
 
 const Dashboard = () => {
-  const { user, logout } = useAuth();
+  const { user, logout, refreshUser } = useAuth();
   const navigate = useNavigate();
+
+  const [editingUpi, setEditingUpi] = useState(false);
+  const [upiInput, setUpiInput] = useState(user?.upiId || "");
+  const [savingUpi, setSavingUpi] = useState(false);
+  const [upiMsg, setUpiMsg] = useState("");
+
+  const handleSaveUpi = async (e) => {
+    e.preventDefault();
+    const cleanUpi = upiInput.trim();
+    if (!/^[\w.\-]+@[\w]+$/.test(cleanUpi)) {
+      return setUpiMsg("Invalid UPI ID format (e.g. name@upi)");
+    }
+    setSavingUpi(true);
+    setUpiMsg("");
+    try {
+      await axios.patch(`${API}/auth/upi`, { upiId: cleanUpi });
+      await refreshUser?.();
+      setEditingUpi(false);
+      setUpiMsg("Updated!");
+    } catch (err) {
+      setUpiMsg(err.response?.data?.message || "Failed to update UPI ID");
+    } finally {
+      setSavingUpi(false);
+    }
+  };
 
   const handleLogout = () => {
     logout();
@@ -88,8 +117,49 @@ const Dashboard = () => {
           />
           
           <div className="bg-zinc-800 border border-zinc-700 rounded-xl p-4 text-center">
-            <p className={`text-sm font-bold text-purple-400`}>{user?.upiId || "—"}</p>
-            <p className="text-zinc-500 text-xs mt-1">UPI ID</p>
+            {editingUpi ? (
+              <form onSubmit={handleSaveUpi} className="space-y-2">
+                <input
+                  type="text"
+                  value={upiInput}
+                  onChange={(e) => setUpiInput(e.target.value)}
+                  placeholder="name@upi"
+                  className="w-full bg-zinc-900 border border-zinc-600 rounded px-2 py-1 text-xs text-white font-mono"
+                />
+                <div className="flex justify-center gap-2">
+                  <button
+                    type="submit"
+                    disabled={savingUpi}
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded bg-green-600 text-white text-xs"
+                  >
+                    <Check size={12} /> Save
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setEditingUpi(false); setUpiMsg(""); }}
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded bg-zinc-700 text-zinc-300 text-xs"
+                  >
+                    <X size={12} /> Cancel
+                  </button>
+                </div>
+                {upiMsg && <p className="text-[11px] text-red-400">{upiMsg}</p>}
+              </form>
+            ) : (
+              <>
+                <p className="text-sm font-bold text-purple-400 truncate">{user?.upiId || "—"}</p>
+                <div className="flex items-center justify-center gap-2 mt-1">
+                  <p className="text-zinc-500 text-xs">UPI ID</p>
+                  <button
+                    type="button"
+                    onClick={() => { setUpiInput(user?.upiId || ""); setUpiMsg(""); setEditingUpi(true); }}
+                    className="text-orange-400 hover:text-orange-300 text-xs inline-flex items-center gap-0.5"
+                  >
+                    <Pencil size={11} /> Edit
+                  </button>
+                </div>
+                {upiMsg && <p className="text-[11px] text-green-400 mt-1">{upiMsg}</p>}
+              </>
+            )}
           </div>
 
           <StatCard

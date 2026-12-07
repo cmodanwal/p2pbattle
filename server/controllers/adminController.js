@@ -188,88 +188,134 @@ const getDeposits = async (req, res) => {
 
 // PATCH /api/admin/deposits/:id/approve
 const approveDeposit = async (req, res) => {
-  const session = await mongoose.startSession();
-  session.startTransaction();
+  const { id } = req.params;
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    return res.status(400).json({ message: "Invalid deposit ID" });
+  }
+
   try {
-    const deposit = await Transaction.findById(req.params.id).session(session);
-    if (!deposit || deposit.type !== "deposit") {
-      await session.abortTransaction();
+    const existingDeposit = await Transaction.findById(id);
+    if (!existingDeposit || existingDeposit.type !== "deposit") {
       return res.status(404).json({ message: "Deposit not found" });
     }
-    if (deposit.status !== "pending") {
-      await session.abortTransaction();
-      return res.status(400).json({ message: `Deposit is already ${deposit.status}` });
+    if (existingDeposit.status !== "pending") {
+      return res.status(400).json({ message: `Deposit is already ${existingDeposit.status}` });
     }
 
     // Check UTR not approved before
-    const dupUtr = await Transaction.findOne({
-      _id: { $ne: deposit._id },
-      utr: deposit.utr,
-      status: "approved",
-    }).session(session);
-    if (dupUtr) {
-      await session.abortTransaction();
-      return res.status(400).json({ message: "This UTR is already associated with an approved deposit" });
+    if (existingDeposit.utr) {
+      const dupUtr = await Transaction.findOne({
+        _id: { $ne: existingDeposit._id },
+        utr: existingDeposit.utr,
+        type: "deposit",
+        status: "approved",
+      });
+      if (dupUtr) {
+        return res.status(400).json({ message: "This UTR is already associated with an approved deposit" });
+      }
     }
 
-    const user = await User.findById(deposit.userId).session(session);
-    if (!user) {
-      await session.abortTransaction();
+    const userExists = await User.findById(existingDeposit.userId).select("_id");
+    if (!userExists) {
       return res.status(404).json({ message: "User not found" });
     }
 
-    const prevBalance = user.walletBalance;
-    const newBalance = prevBalance + deposit.amount;
+    // Atomically claim the pending deposit so concurrent approvals cannot double-credit
+    const claimedDeposit = await Transaction.findOneAndUpdate(
+      { _id: id, type: "deposit", status: "pending" },
+      {
+        $set: {
+          status: "approved",
+          editedByAdmin: true,
+          adminId: req.user._id,
+          description: `Deposit approved by admin. UTR: ${existingDeposit.utr}`,
+        },
+      },
+      { new: true }
+    );
 
-    // Update user wallet
-    await User.findByIdAndUpdate(user._id, { walletBalance: newBalance }, { session });
+    if (!claimedDeposit) {
+      return res.status(409).json({ message: "Deposit has already been processed" });
+    }
 
-    // Update deposit record
-    await Transaction.findByIdAndUpdate(deposit._id, {
-      status: "approved",
-      prevBalance,
+    // Atomically credit player's wallet exactly once
+    const updatedUser = await User.findByIdAndUpdate(
+      claimedDeposit.userId,
+      { $inc: { walletBalance: claimedDeposit.amount } },
+      { new: true }
+    );
+
+    if (!updatedUser) {
+      await Transaction.findByIdAndUpdate(claimedDeposit._id, {
+        $set: { status: "pending", editedByAdmin: false, adminId: null },
+      }).catch(() => {});
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    const newBalance = updatedUser.walletBalance;
+    const prevBalance = newBalance - claimedDeposit.amount;
+
+    await Transaction.findByIdAndUpdate(claimedDeposit._id, {
+      $set: { prevBalance, newBalance },
+    });
+
+    await logActivity(
+      req.user._id,
+      "APPROVE_DEPOSIT",
+      "transaction",
+      claimedDeposit._id,
+      { amount: claimedDeposit.amount, utr: claimedDeposit.utr, userId: updatedUser._id },
+      req.ip
+    );
+
+    return res.json({
+      message: `Deposit of ₹${claimedDeposit.amount} approved. New balance: ₹${newBalance}`,
       newBalance,
-      editedByAdmin: true,
-      adminId: req.user._id,
-      description: `Deposit approved by admin. UTR: ${deposit.utr}`,
-    }, { session });
-
-    await session.commitTransaction();
-
-    await logActivity(req.user._id, "APPROVE_DEPOSIT", "transaction", deposit._id, { amount: deposit.amount, utr: deposit.utr, userId: user._id }, req.ip);
-
-    res.json({ message: `Deposit of ₹${deposit.amount} approved. New balance: ₹${newBalance}` });
+    });
   } catch (err) {
-    await session.abortTransaction();
-    res.status(500).json({ message: "Server error", error: err.message });
-  } finally {
-    session.endSession();
+    return res.status(500).json({ message: "Server error", error: err.message });
   }
 };
 
 // PATCH /api/admin/deposits/:id/reject
 const rejectDeposit = async (req, res) => {
+  const { id } = req.params;
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    return res.status(400).json({ message: "Invalid deposit ID" });
+  }
+
   try {
     const { reason } = req.body;
-    const deposit = await Transaction.findById(req.params.id);
-    if (!deposit || deposit.type !== "deposit") {
+    const existing = await Transaction.findById(id);
+    if (!existing || existing.type !== "deposit") {
       return res.status(404).json({ message: "Deposit not found" });
     }
-    if (deposit.status !== "pending") {
-      return res.status(400).json({ message: `Deposit is already ${deposit.status}` });
+    if (existing.status !== "pending") {
+      return res.status(400).json({ message: `Deposit is already ${existing.status}` });
     }
 
-    deposit.status = "rejected";
-    deposit.rejectionReason = reason || "Rejected by admin";
-    deposit.editedByAdmin = true;
-    deposit.adminId = req.user._id;
-    await deposit.save();
+    const rejected = await Transaction.findOneAndUpdate(
+      { _id: id, type: "deposit", status: "pending" },
+      {
+        $set: {
+          status: "rejected",
+          rejectionReason: (reason && String(reason).trim()) || "Rejected by admin",
+          editedByAdmin: true,
+          adminId: req.user._id,
+        },
+      },
+      { new: true }
+    );
 
-    await logActivity(req.user._id, "REJECT_DEPOSIT", "transaction", deposit._id, { reason, utr: deposit.utr }, req.ip);
+    if (!rejected) {
+      return res.status(409).json({ message: "Deposit has already been processed" });
+    }
 
-    res.json({ message: "Deposit request rejected" });
+    await logActivity(req.user._id, "REJECT_DEPOSIT", "transaction", rejected._id, { reason: rejected.rejectionReason, utr: rejected.utr }, req.ip);
+
+    return res.json({ message: "Deposit request rejected" });
   } catch (err) {
-    res.status(500).json({ message: "Server error", error: err.message });
+    return res.status(500).json({ message: "Server error", error: err.message });
   }
 };
 

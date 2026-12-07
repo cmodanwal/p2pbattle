@@ -12,7 +12,7 @@ const generateToken = (id) => {
 // @access  Public
 const registerUser = async (req, res) => {
   try {
-    const { name, phone, pin } = req.body;
+    const { name, phone, pin, upiId } = req.body;
 
     if (!name || !phone || !pin) {
       return res.status(400).json({ message: 'Please fill all fields: name, phone, PIN' });
@@ -28,10 +28,11 @@ const registerUser = async (req, res) => {
       return res.status(400).json({ message: 'PIN must be exactly 6 digits' });
     }
 
-    // Validate UPI ID
-    // if (!/^[\w.\-]+@[\w]+$/.test(upiId)) {
-    //   return res.status(400).json({ message: 'Invalid UPI ID format (e.g. name@upi)' });
-    // }
+    // Validate UPI ID if provided
+    const cleanUpi = typeof upiId === 'string' ? upiId.trim() : '';
+    if (cleanUpi && !/^[\w.\-]+@[\w]+$/.test(cleanUpi)) {
+      return res.status(400).json({ message: 'Invalid UPI ID format (e.g. name@upi)' });
+    }
 
     // Check duplicate phone
     const phoneExists = await User.findOne({ phone });
@@ -47,7 +48,7 @@ const registerUser = async (req, res) => {
       name,
       phone,
       pin: hashedPin,
-      // upiId,
+      ...(cleanUpi ? { upiId: cleanUpi } : {}),
       role: 'user',
       status: 'active',
     });
@@ -91,7 +92,7 @@ const loginUser = async (req, res) => {
       _id: user._id,
       name: user.name,
       phone: user.phone,
-      // upiId: user.upiId,
+      upiId: user.upiId || null,
       walletBalance: user.walletBalance,
       role: user.role,
       status: user.status,
@@ -116,4 +117,35 @@ const getMe = async (req, res) => {
   }
 };
 
-module.exports = { registerUser, loginUser, getMe };
+// @desc    Update current user's UPI ID
+// @route   PATCH /api/auth/upi
+// @access  Private
+const updateUpiId = async (req, res) => {
+  try {
+    const cleanUpi = typeof req.body.upiId === 'string' ? req.body.upiId.trim() : '';
+
+    if (!cleanUpi || !/^[\w.\-]+@[\w]+$/.test(cleanUpi)) {
+      return res.status(400).json({ message: 'Invalid UPI ID format (e.g. name@upi or name@paytm)' });
+    }
+
+    const updatedUser = await User.findByIdAndUpdate(
+      req.user._id,
+      { $set: { upiId: cleanUpi } },
+      { new: true }
+    ).select('-pin -password');
+
+    if (!updatedUser) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    return res.json({
+      message: 'UPI ID updated successfully',
+      upiId: updatedUser.upiId,
+      user: updatedUser,
+    });
+  } catch (err) {
+    return res.status(500).json({ message: 'Server error', error: err.message });
+  }
+};
+
+module.exports = { registerUser, loginUser, getMe, updateUpiId };
