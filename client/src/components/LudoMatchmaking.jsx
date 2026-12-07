@@ -5,7 +5,6 @@ import { useAuth } from "../context/AuthContext";
 import {
   Plus,
   Trophy,
-  Clock,
   Zap,
   XCircle,
   RefreshCw,
@@ -19,14 +18,6 @@ import {
 
 const API = import.meta.env.VITE_API_URL;
 const PRESET_AMOUNTS = [50, 100, 150, 200];
-
-function formatTimeLeft(expiresAt, nowMs) {
-  const diff = Math.max(0, new Date(expiresAt).getTime() - nowMs);
-  const totalSec = Math.floor(diff / 1000);
-  const mins = String(Math.floor(totalSec / 60)).padStart(2, "0");
-  const secs = String(totalSec % 60).padStart(2, "0");
-  return { text: `${mins}:${secs}`, expired: diff <= 0 };
-}
 
 const LUDO_STATUS_BADGE = {
   OPEN: "bg-green-50 text-green-600 border-green-200",
@@ -53,7 +44,6 @@ export default function LudoMatchmaking() {
   const [joiningId, setJoiningId] = useState(null);
   const [cancellingId, setCancellingId] = useState(null);
   const [feedback, setFeedback] = useState(null);
-  const [nowMs, setNowMs] = useState(Date.now());
 
   // Room creation state per matchId: { [matchId]: { roomId, roomPassword } }
   const [roomInputs, setRoomInputs] = useState({});
@@ -79,14 +69,7 @@ export default function LudoMatchmaking() {
 
   useEffect(() => {
     fetchLudoMatches();
-    const pollTimer = setInterval(fetchLudoMatches, 10000);
-    return () => clearInterval(pollTimer);
   }, [fetchLudoMatches]);
-
-  useEffect(() => {
-    const tick = setInterval(() => setNowMs(Date.now()), 1000);
-    return () => clearInterval(tick);
-  }, []);
 
   const handleCopy = async (text, key) => {
     if (!text) return;
@@ -217,7 +200,7 @@ export default function LudoMatchmaking() {
   };
 
   const currentUserId = String(user?._id || user?.id || "");
-  const visibleOpenMatches = openMatches.filter((m) => !formatTimeLeft(m.expiresAt, nowMs).expired);
+  const visibleOpenMatches = openMatches;
 
   return (
     <div className="space-y-6">
@@ -228,7 +211,7 @@ export default function LudoMatchmaking() {
             <span className="text-xl">🎲</span>
             <div>
               <h3 className="text-sm font-bold text-gray-900">Create Ludo Challenge</h3>
-              <p className="text-xs text-gray-400">Min ₹50 • Auto-refunds in 10 mins if unjoined</p>
+              <p className="text-xs text-gray-400">Min ₹50 • Cancel anytime before match starts for full refund</p>
             </div>
           </div>
          <span className="text-xs font-semibold text-green-600 bg-green-50 border border-green-200 px-2.5 py-1 rounded-full">
@@ -326,7 +309,6 @@ export default function LudoMatchmaking() {
           <div className="space-y-2.5">
             {visibleOpenMatches.map((match) => {
               const isCreator = String(match.creatorId?._id || match.creatorId) === currentUserId;
-              const timer = formatTimeLeft(match.expiresAt, nowMs);
 
               return (
                 <motion.div
@@ -348,10 +330,7 @@ export default function LudoMatchmaking() {
                         <div className="flex items-center gap-3 text-xs text-gray-400 mt-0.5">
                           <span className="font-semibold text-orange-500">Entry: ₹{match.entryFee}</span>
                           <span className="font-semibold text-green-600 flex items-center gap-0.5">
-                            <Trophy size={11} /> Win: ₹{match.prizePool}
-                          </span>
-                          <span className="flex items-center gap-0.5">
-                            <Clock size={11} /> {timer.text}
+                            <Trophy size={11} /> Win: ₹{match.prizePool* 2 * 0.975}
                           </span>
                         </div>
                       </div>
@@ -417,7 +396,7 @@ export default function LudoMatchmaking() {
                         </span>
                       </div>
                       <p className="text-xs text-gray-400 mt-0.5">
-                        Entry: ₹{m.entryFee} • Prize: ₹{m.prizePool}
+                        Entry: ₹{m.entryFee} • Prize: ₹{m.prizePool* 2 * 0.975}
                         {m.refundStatus === "REFUNDED" && " • Refunded"}
                         {m.winnerId && ` • Winner: ${m.winnerId.name}`}
                       </p>
@@ -483,8 +462,23 @@ export default function LudoMatchmaking() {
                   {/* Player 2 waiting for Room ID */}
                   {m.status === "MATCHED" && !isCreator && (
                     <div className="bg-gray-50 border border-gray-200 rounded-xl p-3 text-xs text-gray-600">
-                      ⏳ Waiting for <span className="font-semibold">{m.creatorId?.name}</span> to create a Ludo King room and share Room ID & Password...
+                      ⏳ Waiting for <span className="font-semibold">{m.creatorId?.name}</span> to create a Ludo King room and share Room Code..
                     </div>
+                  )}
+
+                  {/* Cancel Match & Restore Wallet (allowed before match starts) */}
+                  {((m.status === "OPEN" && isCreator) || m.status === "MATCHED") && (
+                    <button
+                      type="button"
+                      onClick={() => handleCancelMatch(m._id)}
+                      disabled={cancellingId === m._id}
+                      className="w-full py-2 rounded-xl border border-red-200 text-red-500 hover:bg-red-50 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50"
+                    >
+                      <XCircle size={14} />
+                      {cancellingId === m._id
+                        ? "Cancelling & Refunding..."
+                        : `Cancel Match & Restore ₹${m.entryFee} to Wallet`}
+                    </button>
                   )}
 
                   {/* Room Credentials (visible to both participants once IN_PROGRESS or COMPLETED) */}

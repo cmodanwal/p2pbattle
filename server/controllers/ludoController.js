@@ -244,56 +244,150 @@ const cancelLudoMatch = async (req, res) => {
   }
 
   try {
-    const cancelledMatch = await LudoMatch.findOneAndUpdate(
-      {
-        _id: id,
-        creatorId: req.user._id,
-        status: "OPEN",
-        opponentId: null,
-        refundStatus: "NONE",
-      },
-      {
-        $set: {
-          status: "CANCELLED",
-          refundStatus: "REFUNDED",
-          refundedAt: new Date(),
-        },
-      },
-      { new: true }
-    );
+    const existing = await LudoMatch.findById(id);
+    if (!existing) {
+      return res.status(404).json({ message: "Match not found" });
+    }
 
-    if (!cancelledMatch) {
-      return res.status(400).json({
-        message: "Match cannot be cancelled (already matched, expired, or not owned by you).",
+    const userIdStr = String(req.user._id);
+    const isCreator = String(existing.creatorId) === userIdStr;
+    const isOpponent = existing.opponentId && String(existing.opponentId) === userIdStr;
+
+    if (!isCreator && !isOpponent) {
+      return res.status(403).json({ message: "You are not a participant in this match." });
+    }
+
+    if (existing.status === "OPEN") {
+      if (!isCreator) {
+        return res.status(403).json({ message: "Only the match creator can cancel an open match." });
+      }
+
+      const cancelledMatch = await LudoMatch.findOneAndUpdate(
+        {
+          _id: id,
+          creatorId: req.user._id,
+          status: "OPEN",
+          opponentId: null,
+          refundStatus: "NONE",
+        },
+        {
+          $set: {
+            status: "CANCELLED",
+            refundStatus: "REFUNDED",
+            refundedAt: new Date(),
+          },
+        },
+        { new: true }
+      );
+
+      if (!cancelledMatch) {
+        return res.status(400).json({
+          message: "Match cannot be cancelled (already matched, expired, or cancelled).",
+        });
+      }
+
+      const updatedUser = await User.findByIdAndUpdate(
+        req.user._id,
+        { $inc: { walletBalance: cancelledMatch.entryFee } },
+        { new: true }
+      );
+
+      const newBalance = updatedUser.walletBalance;
+      const prevBalance = newBalance - cancelledMatch.entryFee;
+
+      const tx = await Transaction.create({
+        userId: req.user._id,
+        type: "match_refund",
+        amount: cancelledMatch.entryFee,
+        prevBalance,
+        newBalance,
+        status: "completed",
+        description: `Refund for cancelled Ludo match (₹${cancelledMatch.entryFee})`,
+      });
+
+      cancelledMatch.refundTransactionId = tx._id;
+      await cancelledMatch.save();
+
+      return res.status(200).json({
+        message: `Match cancelled and ₹${cancelledMatch.entryFee} refunded to your wallet.`,
+        match: cancelledMatch,
+        newBalance,
       });
     }
 
-    const updatedUser = await User.findByIdAndUpdate(
-      req.user._id,
-      { $inc: { walletBalance: cancelledMatch.entryFee } },
-      { new: true }
-    );
+    if (existing.status === "MATCHED") {
+      const cancelledMatch = await LudoMatch.findOneAndUpdate(
+        {
+          _id: id,
+          status: "MATCHED",
+          refundStatus: "NONE",
+          $or: [{ creatorId: req.user._id }, { opponentId: req.user._id }],
+        },
+        {
+          $set: {
+            status: "CANCELLED",
+            refundStatus: "REFUNDED",
+            refundedAt: new Date(),
+          },
+        },
+        { new: true }
+      );
 
-    const newBalance = updatedUser.walletBalance;
-    const prevBalance = newBalance - cancelledMatch.entryFee;
+      if (!cancelledMatch) {
+        return res.status(400).json({
+          message: "Match cannot be cancelled (already started or cancelled).",
+        });
+      }
 
-    const tx = await Transaction.create({
-      userId: req.user._id,
-      type: "match_refund",
-      amount: cancelledMatch.entryFee,
-      prevBalance,
-      newBalance,
-      status: "completed",
-      description: `Refund for cancelled Ludo match (₹${cancelledMatch.entryFee})`,
-    });
+      const participantIds = [cancelledMatch.creatorId];
+      if (cancelledMatch.opponentId) {
+        participantIds.push(cancelledMatch.opponentId);
+      }
 
-    cancelledMatch.refundTransactionId = tx._id;
-    await cancelledMatch.save();
+      let callerNewBalance = null;
+      let firstRefundTxId = null;
 
-    return res.status(200).json({
-      message: `Match cancelled and ₹${cancelledMatch.entryFee} refunded to your wallet.`,
-      match: cancelledMatch,
-      newBalance,
+      for (const participantId of participantIds) {
+        const updatedUser = await User.findByIdAndUpdate(
+          participantId,
+          { $inc: { walletBalance: cancelledMatch.entryFee } },
+          { new: true }
+        );
+        if (!updatedUser) continue;
+
+        const newBal = updatedUser.walletBalance;
+        const prevBal = newBal - cancelledMatch.entryFee;
+
+        const tx = await Transaction.create({
+          userId: participantId,
+          type: "match_refund",
+          amount: cancelledMatch.entryFee,
+          prevBalance: prevBal,
+          newBalance: newBal,
+          status: "completed",
+          description: `Refund for cancelled Ludo match (₹${cancelledMatch.entryFee})`,
+        });
+
+        if (!firstRefundTxId) firstRefundTxId = tx._id;
+        if (String(participantId) === userIdStr) {
+          callerNewBalance = newBal;
+        }
+      }
+
+      if (firstRefundTxId) {
+        cancelledMatch.refundTransactionId = firstRefundTxId;
+        await cancelledMatch.save();
+      }
+
+      return res.status(200).json({
+        message: `Match cancelled and ₹${cancelledMatch.entryFee} refunded to both players' wallets.`,
+        match: cancelledMatch,
+        newBalance: callerNewBalance,
+      });
+    }
+
+    return res.status(400).json({
+      message: `Match cannot be cancelled once it is ${existing.status}.`,
     });
   } catch (err) {
     return res.status(500).json({ message: "Server error", error: err.message });

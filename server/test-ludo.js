@@ -159,7 +159,56 @@ async function runTests() {
     assert.strictEqual((await User.findById(creator._id)).walletBalance, 150, "Creator refunded after server restart");
     console.log("✅ 10. Server restart startup sweep processed pending refund");
 
-    console.log("\n🎉 ALL 10 LUDO MATCHMAKING TESTS PASSED!");
+    // 11. Creator can cancel OPEN match and restore wallet (repeat cancel blocked)
+    const t11 = await request(baseUrl, "POST", "/matches", creatorToken, { amount: 50 });
+    assert.strictEqual(t11.status, 201);
+    assert.strictEqual((await User.findById(creator._id)).walletBalance, 100);
+    const openCancel = await request(baseUrl, "POST", `/matches/${t11.data.match._id}/cancel`, creatorToken);
+    assert.strictEqual(openCancel.status, 200);
+    assert.strictEqual(openCancel.data.newBalance, 150);
+    assert.strictEqual((await User.findById(creator._id)).walletBalance, 150);
+    const repeatOpenCancel = await request(baseUrl, "POST", `/matches/${t11.data.match._id}/cancel`, creatorToken);
+    assert.strictEqual(repeatOpenCancel.status, 400);
+    console.log("✅ 11. OPEN match cancelled & wallet restored once");
+
+    // 12. Player can cancel MATCHED match before it starts -> both players refunded; IN_PROGRESS cancel blocked
+    const creatorBalBefore = (await User.findById(creator._id)).walletBalance;
+    const j1BalBefore = (await User.findById(joiner1._id)).walletBalance;
+
+    const t12Create = await request(baseUrl, "POST", "/matches", creatorToken, { amount: 50 });
+    assert.strictEqual(t12Create.status, 201);
+    const match4Id = t12Create.data.match._id;
+
+    const t12Join = await request(baseUrl, "POST", `/matches/${match4Id}/join`, joiner1Token);
+    assert.strictEqual(t12Join.status, 200);
+
+    // Non-participant cannot cancel
+    const outsiderCancel = await request(baseUrl, "POST", `/matches/${match4Id}/cancel`, poorToken);
+    assert.strictEqual(outsiderCancel.status, 403);
+
+    // Opponent (or creator) cancels MATCHED match before starting -> both refunded
+    const matchedCancel = await request(baseUrl, "POST", `/matches/${match4Id}/cancel`, joiner1Token);
+    assert.strictEqual(matchedCancel.status, 200);
+    assert.strictEqual(matchedCancel.data.match.status, "CANCELLED");
+    assert.strictEqual(matchedCancel.data.match.refundStatus, "REFUNDED");
+    assert.strictEqual((await User.findById(creator._id)).walletBalance, creatorBalBefore);
+    assert.strictEqual((await User.findById(joiner1._id)).walletBalance, j1BalBefore);
+
+    // Repeat cancel blocked
+    const repeatMatchedCancel = await request(baseUrl, "POST", `/matches/${match4Id}/cancel`, creatorToken);
+    assert.strictEqual(repeatMatchedCancel.status, 400);
+
+    // IN_PROGRESS match cannot be cancelled
+    const startMatch1 = await request(baseUrl, "POST", `/matches/${match1Id}/room`, creatorToken, {
+      roomId: "123456",
+      roomPassword: "pass",
+    });
+    assert.strictEqual(startMatch1.status, 200);
+    const inProgCancel = await request(baseUrl, "POST", `/matches/${match1Id}/cancel`, creatorToken);
+    assert.strictEqual(inProgCancel.status, 400);
+    console.log("✅ 12. MATCHED match cancelled with both wallets restored & non-participant/repeat blocked");
+
+    console.log("\n🎉 ALL 12 LUDO MATCHMAKING TESTS PASSED!");
   } finally {
     stopLudoExpirationWorker();
     server.close();

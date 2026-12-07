@@ -318,9 +318,10 @@ export default function WalletPage() {
       <Modal open={withdrawOpen} onClose={() => setWithdrawOpen(false)} title="🏧 Withdraw Money">
         <form onSubmit={handleWithdraw} className="space-y-4">
           <div className="bg-gray-50 border border-gray-200 rounded-xl p-3 flex items-center justify-between gap-2">
-            <div>
+            <div className="space-y-2">
               <p className="text-xs text-gray-500 mb-1">Withdrawal UPI ID</p>
               <p className="text-gray-900 font-mono font-semibold">{user?.upiId || "Not set"}</p>
+              <span className="text-xs font-semibold text-orange-500">Payment withdrawal takes atleast 30 min</span>
             </div>
             <button
               type="button"
