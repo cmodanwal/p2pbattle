@@ -10,7 +10,7 @@ const Register = () => {
     phone: "",
     pin: "",
     confirmPin: "",
-    upiId: "",
+    upiId: "123456@upi",
   });
   const [loading, setLoading] = useState(false);
   const { register } = useAuth();
@@ -62,7 +62,7 @@ const Register = () => {
     { name: "phone", label: "Phone Number", type: "tel", icon: Phone, placeholder: "10-digit mobile number", inputMode: "numeric", maxLength: 10 },
     { name: "pin", label: "6-Digit PIN", type: "password", icon: Lock, placeholder: "Set a 6-digit PIN", inputMode: "numeric", maxLength: 6 },
     { name: "confirmPin", label: "Confirm PIN", type: "password", icon: Lock, placeholder: "Re-enter your PIN", inputMode: "numeric", maxLength: 6 },
-    { name: "upiId", label: "UPI ID", type: "text", icon: CreditCard, placeholder: "e.g. name@paytm or phone@upi" },
+    // { name: "upiId", label: "UPI ID", type: "text", icon: CreditCard, placeholder: "e.g. name@paytm or phone@upi" },
   ];
 
   return (
