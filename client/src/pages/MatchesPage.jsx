@@ -7,7 +7,7 @@ import LudoMatchmaking from "../components/LudoMatchmaking";
 const API = import.meta.env.VITE_API_URL;
 
 const GAMES = [
-  { key: "all", label: "All", emoji: "🎮" },
+  // { key: "all", label: "All", emoji: "🎮" },
   { key: "LUDO", label: "Ludo", emoji: "🎲" },
   { key: "BGMI", label: "BGMI", emoji: "🎯" },
 ];
