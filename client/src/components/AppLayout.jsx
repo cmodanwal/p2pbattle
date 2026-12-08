@@ -17,7 +17,8 @@ export default function AppLayout({ children }) {
 
   const handleNav = (item) => {
   if (item.label === "Refer") {
-    const link = window.location.href;
+    // const link = window.location.href;
+    const link = "https://p2pbattle.vercel.app/matches";
     const message = `Check this out! ${link}`;
 
     window.open(

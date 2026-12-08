@@ -65,7 +65,7 @@ export default function MatchesPage() {
     }
   };
 
-  const filtered = activeGame === "all"
+  const filtered = activeGame === "LUDO"
     ? matches
     : matches.filter((m) => m.game?.toUpperCase() === activeGame);
 
