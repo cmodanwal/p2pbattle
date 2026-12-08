@@ -16,8 +16,8 @@ export const ProtectedRoute = () => {
     );
   }
 
-  // return token ? <Outlet /> : <Navigate to="/login" state={{ from: location }} replace />;
-  return <Outlet />;
+  return token ? <Outlet /> : <Navigate to="/login" state={{ from: location }} replace />;
+ 
 
 };
 
