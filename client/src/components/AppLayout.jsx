@@ -5,8 +5,8 @@ import { useAuth } from "../context/AuthContext";
 const NAV_ITEMS = [
   { label: "Home", icon: Home, path: "/matches" },
   { label: "Wallet", icon: Wallet, path: "/wallet" },
-  { label: "Refer", icon: Share2, path: null },
-  { label: "Support", icon: HelpCircle, path: null },
+  {  label: "Refer",  icon: Share2,  path: null  },
+  {  label: "Support",  icon: HelpCircle,  path: null},
   { label: "Profile", icon: User, path: "/profile" },
 ];
 
@@ -16,12 +16,29 @@ export default function AppLayout({ children }) {
   const navigate = useNavigate();
 
   const handleNav = (item) => {
-    if (item.path) {
-      navigate(item.path);
-    } else {
-      alert(`${item.label} — Coming soon!`);
-    }
-  };
+  if (item.label === "Refer") {
+    const link = window.location.href;
+    const message = `Check this out! ${link}`;
+
+    window.open(
+      `https://wa.me/?text=${encodeURIComponent(message)}`,
+      "_blank"
+    );
+    return;
+  }
+
+  if (item.label === "Support") {
+    window.open(
+      "https://t.me/p2pbattle",
+      "_blank"
+    );
+    return;
+  }
+
+  if (item.path) {
+    navigate(item.path);
+  }
+};
 
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col">
