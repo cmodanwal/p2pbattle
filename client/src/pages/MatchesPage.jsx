@@ -35,7 +35,7 @@ export default function MatchesPage() {
   const [loading, setLoading] = useState(true);
   const [registering, setRegistering] = useState(null);
   const [messages, setMessages] = useState({});
-  const [activeGame, setActiveGame] = useState("all");
+  const [activeGame, setActiveGame] = useState("LUDO");
 
   const fetchMatches = async () => {
     try {
